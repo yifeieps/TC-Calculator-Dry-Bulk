@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TC Calculator — C3 & C5 (Mobile‑friendly)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .ro input { background:#f8fafc; }
+    .editable input { border:1px solid #dc2626; }
+    .tab { cursor:pointer; }
+    .tab-active { background:#ffffff22; color:#fff; border-color:#fff; }
+    .card { border:1px solid #e5e7eb; border-radius:.75rem; }
+    .kpi { background:#fef9c3; }
+    .section-title { font-weight:600; font-size:1rem; color:#334155; }
+    .sticky-bar { position:sticky; bottom:0; z-index:30; backdrop-filter: saturate(180%) blur(6px); }
+    .sticky-inner { border-top:1px solid rgba(0,0,0,.06); }
+    @media (min-width: 1024px){ .mobile-only{ display:none; } }
+    @media (max-width: 1023.98px){ .desktop-only{ display:none; } }
+  </style>
+</head>
+<body class="bg-slate-50">
+  <!-- Header with tabs -->
+  <header class="bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight">TC Calculator — <span class="opacity-90">C3 & C5</span></h1>
+          <p class="mt-1 text-xs sm:text-sm opacity-90">Net freight = <b>Rate × Cargo × 0.95</b> · <b>TC Net = 0.95 × TC Gross</b></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="text-xs sm:text-sm opacity-90 hidden sm:block">Built for <span class="font-semibold">Yi Fei</span></div>
+          <div class="inline-flex rounded-lg overflow-hidden border border-white/40 bg-white/10">
+            <button id="tabA" class="tab px-4 py-2 text-sm tab-active">C3</button>
+            <button id="tabB" class="tab px-4 py-2 text-sm">C5</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <!-- ============ C3 Panel ============ -->
+    <section id="panelA" class="space-y-6">
+      <section class="bg-white card shadow-sm p-4 sm:p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">C3</h2>
+          <button id="A_reset" class="text-xs px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700">Reset C3</button>
+        </div>
+
+        <!-- Fixed values inside the box -->
+        <div>
+          <div class="section-title mb-2">Fixed values</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="ro"><label class="block text-xs text-slate-600">Distance (one‑way, NM)</label><input id="A_distance_nm" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">Port days</label><input id="A_port_days" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">DA (USD)</label><input id="A_DA" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">Port aux (t/day)</label><input id="A_port_aux_cons" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">Ballast share</label><input id="A_ballast_share" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+          </div>
+        </div>
+
+        <!-- Editable variables grouped: Commercial & Vessel -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div>
+            <div class="section-title mb-2">Commercial</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 editable">
+              <div><label class="block text-xs text-slate-600">Margin on distance (%)</label><input id="A_margin_pct" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Bunker price (USD/t)</label><input id="A_bunker_price" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Freight rate (USD/t)</label><input id="A_freight_rate" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Cargo (t)</label><input id="A_cargo_qty" type="number" inputmode="numeric" step="1" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Misc (USD)</label><input id="A_misc" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+            </div>
+          </div>
+          <div>
+            <div class="section-title mb-2">Vessel (consumption & speed)</div>
+            <details id="A_vessel_details" class="sm:open bg-slate-50/60 rounded border border-slate-200 p-3">
+              <summary class="text-xs text-slate-600 cursor-pointer select-none">Ballast & Laden (tap to toggle)</summary>
+              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 editable">
+                <div><label class="block text-xs text-slate-600">Ballast speed (kn)</label><input id="A_ballast_speed" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Ballast main cons (t/day)</label><input id="A_ballast_main_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Laden speed (kn)</label><input id="A_laden_speed" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Laden main cons (t/day)</label><input id="A_laden_main_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Ballast aux cons (t/day)</label><input id="A_ballast_aux_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Laden aux cons (t/day)</label><input id="A_laden_aux_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Outputs C3 (stack nicely on mobile) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Sea days — Ballast</div><div id="A_ballast_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Sea days — Laden</div><div id="A_laden_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Total sea days</div><div id="A_total_sea_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Total days (sea + port)</div><div id="A_total_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Net freight</div><div id="A_freight_revenue_net" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Sea bunkers (USD)</div><div id="A_sea_bunker_cost" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Port bunkers (USD)</div><div id="A_port_bunker_cost" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">DA (USD)</div><div id="A_da_only" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Misc (USD)</div><div id="A_misc_only" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Total costs (All‑in)</div><div id="A_total_costs_gross" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow kpi p-4"><div class="text-xs text-slate-700 font-medium">TC Gross (per day)</div><div id="A_tc_gross" class="text-3xl font-bold mono">—</div></div>
+        <div class="bg-white card shadow kpi p-4"><div class="text-xs text-slate-700 font-medium">TC Net (per day)</div><div id="A_tc_net" class="text-3xl font-bold mono">—</div></div>
+      </section>
+
+      <!-- Calculations C3 -->
+      <section class="bg-white card shadow p-4 sm:p-5">
+        <details id="A_details_calc">
+          <summary class="cursor-pointer select-none text-sm text-slate-700"><span class="font-medium">Calculations (C3)</span></summary>
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+            <div class="space-y-2">
+              <div><span class="font-medium">One‑way distance (fixed):</span> <span class="mono">11,216 NM</span></div>
+              <div><span class="font-medium">Round distance (NM):</span> <span class="mono" id="A_calc_round_nm">—</span></div>
+              <div><span class="font-medium">Ballast/Laden distance (NM):</span> <span class="mono" id="A_calc_ballast_nm">—</span> / <span class="mono" id="A_calc_laden_nm">—</span></div>
+              <div><span class="font-medium">Sea days (ballast/laden):</span> <span class="mono" id="A_calc_ballast_days">—</span> / <span class="mono" id="A_calc_laden_days">—</span></div>
+              <div><span class="font-medium">Sea bunkers (t):</span> <span class="mono" id="A_calc_sea_t">—</span></div>
+              <div><span class="font-medium">Port bunkers (t):</span> <span class="mono" id="A_calc_port_t">—</span></div>
+            </div>
+            <div class="space-y-2">
+              <div><span class="font-medium">Net freight (USD):</span> <span class="mono" id="A_calc_net_freight">—</span></div>
+              <div><span class="font-medium">Total costs (USD):</span> <span class="mono" id="A_calc_costs_gross">—</span></div>
+              <div><span class="font-medium">TC Gross (USD/day):</span> <span class="mono" id="A_calc_tc_gross">—</span></div>
+              <div><span class="font-medium">TC Net (USD/day):</span> <span class="mono" id="A_calc_tc_net">—</span></div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </section>
+
+    <!-- ============ C5 Panel ============ -->
+    <section id="panelB" class="space-y-6 hidden">
+      <section class="bg-white card shadow-sm p-4 sm:p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">C5</h2>
+          <button id="B_reset" class="text-xs px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700">Reset C5</button>
+        </div>
+
+        <div>
+          <div class="section-title mb-2">Fixed values</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="ro"><label class="block text-xs text-slate-600">Distance (one‑way, NM)</label><input id="B_distance_nm" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">Port days</label><input id="B_port_days" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">DA (USD)</label><input id="B_DA" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">Port aux (t/day)</label><input id="B_port_aux_cons" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+            <div class="ro"><label class="block text-xs text-slate-600">Ballast share</label><input id="B_ballast_share" disabled class="w-full border rounded px-3 py-2 mono" /></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div>
+            <div class="section-title mb-2">Commercial</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 editable">
+              <div><label class="block text-xs text-slate-600">Margin on distance (%)</label><input id="B_margin_pct" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Bunker price (USD/t)</label><input id="B_bunker_price" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Freight rate (USD/t)</label><input id="B_freight_rate" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Cargo (t)</label><input id="B_cargo_qty" type="number" inputmode="numeric" step="1" class="w-full rounded px-3 py-3" /></div>
+              <div><label class="block text-xs text-slate-600">Misc (USD)</label><input id="B_misc" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+            </div>
+          </div>
+          <div>
+            <div class="section-title mb-2">Vessel (consumption & speed)</div>
+            <details id="B_vessel_details" class="sm:open bg-slate-50/60 rounded border border-slate-200 p-3">
+              <summary class="text-xs text-slate-600 cursor-pointer select-none">Ballast & Laden (tap to toggle)</summary>
+              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 editable">
+                <div><label class="block text-xs text-slate-600">Ballast speed (kn)</label><input id="B_ballast_speed" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Ballast main cons (t/day)</label><input id="B_ballast_main_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Laden speed (kn)</label><input id="B_laden_speed" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Laden main cons (t/day)</label><input id="B_laden_main_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Ballast aux cons (t/day)</label><input id="B_ballast_aux_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+                <div><label class="block text-xs text-slate-600">Laden aux cons (t/day)</label><input id="B_laden_aux_cons" type="number" inputmode="decimal" step="0.01" class="w-full rounded px-3 py-3" /></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Outputs C5 -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Sea days — Ballast</div><div id="B_ballast_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Sea days — Laden</div><div id="B_laden_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Total sea days</div><div id="B_total_sea_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Total days (sea + port)</div><div id="B_total_days" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Net freight</div><div id="B_freight_revenue_net" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Sea bunkers (USD)</div><div id="B_sea_bunker_cost" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Port bunkers (USD)</div><div id="B_port_bunker_cost" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">DA (USD)</div><div id="B_da_only" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Misc (USD)</div><div id="B_misc_only" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow p-4"><div class="text-xs text-slate-500">Total costs (All‑in)</div><div id="B_total_costs_gross" class="text-2xl font-semibold mono">—</div></div>
+        <div class="bg-white card shadow kpi p-4"><div class="text-xs text-slate-700 font-medium">TC Gross (per day)</div><div id="B_tc_gross" class="text-3xl font-bold mono">—</div></div>
+        <div class="bg-white card shadow kpi p-4"><div class="text-xs text-slate-700 font-medium">TC Net (per day)</div><div id="B_tc_net" class="text-3xl font-bold mono">—</div></div>
+      </section>
+
+      <!-- Calculations C5 -->
+      <section class="bg-white card shadow p-4 sm:p-5">
+        <details id="B_details_calc">
+          <summary class="cursor-pointer select-none text-sm text-slate-700"><span class="font-medium">Calculations (C5)</span></summary>
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+            <div class="space-y-2">
+              <div><span class="font-medium">One‑way distance (fixed):</span> <span class="mono">3,518 NM</span></div>
+              <div><span class="font-medium">Round distance (NM):</span> <span class="mono" id="B_calc_round_nm">—</span></div>
+              <div><span class="font-medium">Ballast/Laden distance (NM):</span> <span class="mono" id="B_calc_ballast_nm">—</span> / <span class="mono" id="B_calc_laden_nm">—</span></div>
+              <div><span class="font-medium">Sea days (ballast/laden):</span> <span class="mono" id="B_calc_ballast_days">—</span> / <span class="mono" id="B_calc_laden_days">—</span></div>
+              <div><span class="font-medium">Sea bunkers (t):</span> <span class="mono" id="B_calc_sea_t">—</span></div>
+              <div><span class="font-medium">Port bunkers (t):</span> <span class="mono" id="B_calc_port_t">—</span></div>
+            </div>
+            <div class="space-y-2">
+              <div><span class="font-medium">Net freight (USD):</span> <span class="mono" id="B_calc_net_freight">—</span></div>
+              <div><span class="font-medium">Total costs (USD):</span> <span class="mono" id="B_calc_costs_gross">—</span></div>
+              <div><span class="font-medium">TC Gross (USD/day):</span> <span class="mono" id="B_calc_tc_gross">—</span></div>
+              <div><span class="font-medium">TC Net (USD/day):</span> <span class="mono" id="B_calc_tc_net">—</span></div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </section>
+  </main>
+
+  <!-- Sticky KPI summary on mobile -->
+  <div class="sticky-bar mobile-only bg-white/85">
+    <div class="max-w-7xl mx-auto">
+      <div class="sticky-inner grid grid-cols-2 gap-2 px-4 py-3">
+        <div>
+          <div class="text-[11px] text-slate-500">TC Gross / day</div>
+          <div id="sticky_tc_gross" class="text-xl font-semibold mono">—</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[11px] text-slate-500">TC Net / day</div>
+          <div id="sticky_tc_net" class="text-xl font-semibold mono">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Helpers
+    const $ = id => document.getElementById(id);
+    const fmtUSD = v => isFinite(v) ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v) : '—';
+    const fmtNum = (v, d=2) => isFinite(v) ? new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(v) : '—';
+
+    // Fixed values
+    const FIXED = {
+      A: { distance_nm: 11216, port_days: 11.65, port_aux_cons: 6, DA: 190000 },
+      B: { distance_nm: 3518,  port_days: 11.02, port_aux_cons: 6, DA: 270000 }
+    };
+
+    // Defaults (editable vars)
+    const defaults = {
+      A: { margin_pct: 7, bunker_price: 450, freight_rate: 23, cargo_qty: 177000, ballast_speed: 13, ballast_main_cons: 43, ballast_aux_cons: 6, ballast_share: 0.50, laden_speed: 12, laden_main_cons: 43, laden_aux_cons: 6, misc: 10000 },
+      B: { margin_pct: 7, bunker_price: 460, freight_rate: 10, cargo_qty: 177000, ballast_speed: 13, ballast_main_cons: 43, ballast_aux_cons: 6, ballast_share: 0.50, laden_speed: 12, laden_main_cons: 43, laden_aux_cons: 6, misc: 10000 }
+    };
+
+    function assignValues(prefix, obj){ Object.keys(obj).forEach(k => { const el = $(prefix + k); if(el) el.value = obj[k]; }); }
+    function num(id){ const el = $(id); if(!el) return 0; const x = Number(el.value); return isFinite(x) ? x : 0; }
+
+    // Tabs
+    function show(panel){
+      document.getElementById('panelA').classList.add('hidden');
+      document.getElementById('panelB').classList.add('hidden');
+      document.getElementById('tabA').classList.remove('tab-active');
+      document.getElementById('tabB').classList.remove('tab-active');
+      if(panel === 'A'){
+        document.getElementById('panelA').classList.remove('hidden');
+        document.getElementById('tabA').classList.add('tab-active');
+        updateSticky('A');
+      } else {
+        document.getElementById('panelB').classList.remove('hidden');
+        document.getElementById('tabB').classList.add('tab-active');
+        updateSticky('B');
+      }
+    }
+
+    // Load initial values (C3)
+    function loadA(){
+      $('A_distance_nm').value = FIXED.A.distance_nm + ' NM (fixed)';
+      $('A_port_days').value = FIXED.A.port_days;
+      $('A_port_aux_cons').value = FIXED.A.port_aux_cons + ' t/day';
+      $('A_DA').value = FIXED.A.DA;
+      $('A_ballast_share').value = '50%';
+      assignValues('A_', defaults.A);
+      ['A_margin_pct','A_bunker_price','A_freight_rate','A_cargo_qty','A_ballast_speed','A_ballast_main_cons','A_ballast_aux_cons','A_laden_speed','A_laden_main_cons','A_laden_aux_cons','A_misc'].forEach(id=> $(id).addEventListener('input', calcA));
+      $('A_reset').addEventListener('click', ()=>{ assignValues('A_', defaults.A); calcA(); });
+      calcA();
+    }
+
+    // Load initial values (C5)
+    function loadB(){
+      $('B_distance_nm').value = FIXED.B.distance_nm + ' NM (fixed)';
+      $('B_port_days').value = FIXED.B.port_days;
+      $('B_port_aux_cons').value = FIXED.B.port_aux_cons + ' t/day';
+      $('B_DA').value = FIXED.B.DA;
+      $('B_ballast_share').value = '50%';
+      assignValues('B_', defaults.B);
+      ['B_margin_pct','B_bunker_price','B_freight_rate','B_cargo_qty','B_ballast_speed','B_ballast_main_cons','B_ballast_aux_cons','B_laden_speed','B_laden_main_cons','B_laden_aux_cons','B_misc'].forEach(id=> $(id).addEventListener('input', calcB));
+      $('B_reset').addEventListener('click', ()=>{ assignValues('B_', defaults.B); calcB(); });
+      calcB();
+    }
+
+    // Calculations (C3)
+    function calcA(){
+      const one = FIXED.A.distance_nm;
+      const margin = num('A_margin_pct');
+      const bunker = num('A_bunker_price');
+      const rate = num('A_freight_rate');
+      const cargo = num('A_cargo_qty');
+      const bs = Math.max(num('A_ballast_speed'), 0.00001);
+      const bm = num('A_ballast_main_cons');
+      const ls = Math.max(num('A_laden_speed'), 0.00001);
+      const lm = num('A_laden_main_cons');
+      const misc = num('A_misc');
+      const pd = FIXED.A.port_days; const aux = FIXED.A.port_aux_cons; const DA = FIXED.A.DA;
+
+      const round_nm = one * 2 * (1 + margin/100);
+      const ballast_nm = round_nm * 0.5; const laden_nm = round_nm * 0.5;
+      const ballast_days = ballast_nm / (24*bs); const laden_days = laden_nm / (24*ls);
+      const sea_days = ballast_days + laden_days; const total_days = sea_days + pd;
+
+      const sea_t = ballast_days*bm + laden_days*lm; const sea_cost = sea_t*bunker;
+      const port_t = pd*aux; const port_cost = port_t*bunker;
+      const net_freight = rate*cargo*0.95;
+      const total_costs = sea_cost + port_cost + DA + misc; const voy_res = net_freight - total_costs;
+      const tc_gross = voy_res / (total_days || 1); const tc_net = tc_gross * 0.95;
+
+      $('A_ballast_days').textContent = fmtNum(ballast_days, 6);
+      $('A_laden_days').textContent = fmtNum(laden_days, 6);
+      $('A_total_sea_days').textContent = fmtNum(sea_days, 8);
+      $('A_total_days').textContent = fmtNum(total_days, 8);
+      $('A_freight_revenue_net').textContent = fmtUSD(net_freight);
+      $('A_sea_bunker_cost').textContent = fmtUSD(sea_cost);
+      $('A_port_bunker_cost').textContent = fmtUSD(port_cost);
+      $('A_da_only').textContent = fmtUSD(DA);
+      $('A_misc_only').textContent = fmtUSD(misc);
+      $('A_total_costs_gross').textContent = fmtUSD(total_costs);
+      $('A_tc_gross').textContent = isFinite(tc_gross) ? fmtUSD(tc_gross) : '—';
+      $('A_tc_net').textContent = isFinite(tc_net) ? fmtUSD(tc_net) : '—';
+
+      $('A_calc_round_nm').textContent = fmtNum(round_nm, 0);
+      $('A_calc_ballast_nm').textContent = fmtNum(ballast_nm, 0);
+      $('A_calc_laden_nm').textContent = fmtNum(laden_nm, 0);
+      $('A_calc_ballast_days').textContent = fmtNum(ballast_days, 6);
+      $('A_calc_laden_days').textContent = fmtNum(laden_days, 6);
+      $('A_calc_sea_t').textContent = fmtNum(sea_t, 6);
+      $('A_calc_port_t').textContent = fmtNum(port_t, 2);
+      $('A_calc_net_freight').textContent = fmtUSD(net_freight);
+      $('A_calc_costs_gross').textContent = fmtUSD(total_costs);
+      $('A_calc_tc_gross').textContent = isFinite(tc_gross) ? fmtUSD(tc_gross) : '—';
+      $('A_calc_tc_net').textContent = isFinite(tc_net) ? fmtUSD(tc_net) : '—';
+
+      updateSticky('A');
+    }
+
+    // Calculations (C5)
+    function calcB(){
+      const one = FIXED.B.distance_nm;
+      const margin = num('B_margin_pct');
+      const bunker = num('B_bunker_price');
+      const rate = num('B_freight_rate');
+      const cargo = num('B_cargo_qty');
+      const bs = Math.max(num('B_ballast_speed'), 0.00001);
+      const bm = num('B_ballast_main_cons');
+      const ls = Math.max(num('B_laden_speed'), 0.00001);
+      const lm = num('B_laden_main_cons');
+      const misc = num('B_misc');
+      const pd = FIXED.B.port_days; const aux = FIXED.B.port_aux_cons; const DA = FIXED.B.DA;
+
+      const round_nm = one * 2 * (1 + margin/100);
+      const ballast_nm = round_nm * 0.5; const laden_nm = round_nm * 0.5;
+      const ballast_days = ballast_nm / (24*bs); const laden_days = laden_nm / (24*ls);
+      const sea_days = ballast_days + laden_days; const total_days = sea_days + pd;
+
+      const sea_t = ballast_days*bm + laden_days*lm; const sea_cost = sea_t*bunker;
+      const port_t = pd*aux; const port_cost = port_t*bunker;
+      const net_freight = rate*cargo*0.95;
+      const total_costs = sea_cost + port_cost + DA + misc; const voy_res = net_freight - total_costs;
+      const tc_gross = voy_res / (total_days || 1); const tc_net = tc_gross * 0.95;
+
+      $('B_ballast_days').textContent = fmtNum(ballast_days, 6);
+      $('B_laden_days').textContent = fmtNum(laden_days, 6);
+      $('B_total_sea_days').textContent = fmtNum(sea_days, 8);
+      $('B_total_days').textContent = fmtNum(total_days, 8);
+      $('B_freight_revenue_net').textContent = fmtUSD(net_freight);
+      $('B_sea_bunker_cost').textContent = fmtUSD(sea_cost);
+      $('B_port_bunker_cost').textContent = fmtUSD(port_cost);
+      $('B_da_only').textContent = fmtUSD(DA);
+      $('B_misc_only').textContent = fmtUSD(misc);
+      $('B_total_costs_gross').textContent = fmtUSD(total_costs);
+      $('B_tc_gross').textContent = isFinite(tc_gross) ? fmtUSD(tc_gross) : '—';
+      $('B_tc_net').textContent = isFinite(tc_net) ? fmtUSD(tc_net) : '—';
+
+      $('B_calc_round_nm').textContent = fmtNum(round_nm, 0);
+      $('B_calc_ballast_nm').textContent = fmtNum(ballast_nm, 0);
+      $('B_calc_laden_nm').textContent = fmtNum(laden_nm, 0);
+      $('B_calc_ballast_days').textContent = fmtNum(ballast_days, 6);
+      $('B_calc_laden_days').textContent = fmtNum(laden_days, 6);
+      $('B_calc_sea_t').textContent = fmtNum(sea_t, 6);
+      $('B_calc_port_t').textContent = fmtNum(port_t, 2);
+      $('B_calc_net_freight').textContent = fmtUSD(net_freight);
+      $('B_calc_costs_gross').textContent = fmtUSD(total_costs);
+      $('B_calc_tc_gross').textContent = isFinite(tc_gross) ? fmtUSD(tc_gross) : '—';
+      $('B_calc_tc_net').textContent = isFinite(tc_net) ? fmtUSD(tc_net) : '—';
+
+      updateSticky('B');
+    }
+
+    // Sticky bar updater (mobile)
+    function updateSticky(panel){
+      if(panel === 'A'){
+        $('sticky_tc_gross').textContent = $('A_tc_gross').textContent;
+        $('sticky_tc_net').textContent = $('A_tc_net').textContent;
+      } else {
+        $('sticky_tc_gross').textContent = $('B_tc_gross').textContent;
+        $('sticky_tc_net').textContent = $('B_tc_net').textContent;
+      }
+    }
+
+    // Initialize page
+    function init(){
+      loadA();
+      loadB();
+      // Mobile UX: keep calculation details collapsed by default; expand on desktop
+      if(window.innerWidth >= 1024){
+        $('A_details_calc').setAttribute('open','');
+        $('B_details_calc').setAttribute('open','');
+        $('A_vessel_details').setAttribute('open','');
+        $('B_vessel_details').setAttribute('open','');
+      }
+      // Tab events
+      document.getElementById('tabA').addEventListener('click', () => show('A'));
+      document.getElementById('tabB').addEventListener('click', () => show('B'));
+      // Start on C3 and update sticky
+      show('A');
+    }
+
+    init();
+  </script>
+</body>
+</html>
